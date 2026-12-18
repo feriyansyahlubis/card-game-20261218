@@ -62,7 +62,7 @@ for (const suit of SUIT_ORDER) for (let rank = 1; rank <= 13; rank++) {
     id: suit + '-' + rank, suit, rank,
     name: CARD_NAMES[suit][rank - 1],
     cost: Math.ceil(rank / 3),                 // 1..5 storm charge
-    power: rank + 2,                            // 3..15 base power
+    power: Math.round((rank + 2) * 0.76),       // 2..11 base power — duels breathe
     effect: effectText(suit, rank),
   });
 }
@@ -70,12 +70,18 @@ const cardById = id => ALL_CARDS.find(c => c.id === id);
 
 /* ---------------- rivals (campaign of six islands) ---------------- */
 const RIVALS = [
-  { name: 'Pippa',   title: 'the Kite Fisher of Salt Cay',      life: 34, skill: 0.35, suit: 'gale',  hue: 265, hat: 'kite' },
-  { name: 'Bram',    title: 'Kiln-Master of Emberfall',         life: 40, skill: 0.5,  suit: 'ember', hue: 22,  hat: 'horns' },
-  { name: 'Sinta',   title: 'Rain Auntie of the Low Paddies',   life: 46, skill: 0.62, suit: 'rain',  hue: 205, hat: 'umbrella' },
-  { name: 'Old Mahesa', title: 'the Banyan Accountant',         life: 52, skill: 0.74, suit: 'root',  hue: 130, hat: 'leaves' },
-  { name: 'Vex',     title: 'Hurricane Gambler of the Straits', life: 58, skill: 0.86, suit: 'gale',  hue: 285, hat: 'mask' },
-  { name: 'The Storm Matriarch', title: 'Keeper of the Last Hurricane', life: 68, skill: 1.0, suit: 'ember', hue: 350, hat: 'crown' },
+  { id: 'pippa', name: 'Pippa',   title: 'the Kite Fisher of Salt Cay',      life: 56, skill: 0.35, suit: 'gale',  hue: 265, hat: 'kite',
+    ability: { icon: '🪁', name: 'Tailwind', desc: 'Gale +2 damage' } },
+  { id: 'bram', name: 'Bram',    title: 'Kiln-Master of Emberfall',         life: 62, skill: 0.5,  suit: 'ember', hue: 22,  hat: 'horns',
+    ability: { icon: '🔥', name: 'Kiln Heart', desc: 'burns tick +1' } },
+  { id: 'sinta', name: 'Sinta',   title: 'Rain Auntie of the Low Paddies',   life: 68, skill: 0.62, suit: 'rain',  hue: 205, hat: 'umbrella',
+    ability: { icon: '☔', name: 'Monsoon Mother', desc: 'Rain +4 shield' } },
+  { id: 'mahesa', name: 'Old Mahesa', title: 'the Banyan Accountant',         life: 76, skill: 0.74, suit: 'root',  hue: 130, hat: 'leaves',
+    ability: { icon: '🌳', name: 'Deep Roots', desc: 'Root +4 shield' } },
+  { id: 'vex', name: 'Vex',     title: 'Hurricane Gambler of the Straits', life: 86, skill: 0.86, suit: 'gale',  hue: 285, hat: 'mask',
+    ability: { icon: '🎲', name: 'Loaded Dice', desc: 'counter hits ×1.75' } },
+  { id: 'matriarch', name: 'The Storm Matriarch', title: 'Keeper of the Last Hurricane', life: 98, skill: 1.0, suit: 'ember', hue: 350, hat: 'crown',
+    ability: { icon: '👑', name: 'Storm Crown', desc: 'weather +5, not +3' } },
 ];
 
 /* ---------------- relics (draft one after each won duel) ---------------- */
@@ -286,9 +292,16 @@ function paintBackground(weatherKey, mood) {
   bg.moveTo(330, 800); bg.lineTo(520, 452); bg.lineTo(586, 452); bg.lineTo(800, 800); bg.closePath(); bg.fill();
   bg.fillStyle = '#232f5c'; bg.beginPath();
   bg.moveTo(520, 452); bg.lineTo(586, 452); bg.lineTo(800, 800); bg.lineTo(560, 800); bg.closePath(); bg.fill();
-  bg.fillStyle = '#ff7a2e'; bg.beginPath(); bg.ellipse(553, 454, 36, 9, 0, 0, 6.29); bg.fill();
-  bg.strokeStyle = 'rgba(255,122,46,.9)'; bg.lineWidth = 4;
-  [[545, 460, 520, 560, 545, 680], [566, 460, 600, 580, 585, 720], [553, 462, 556, 600, 540, 800]].forEach(pts => {
+  const lavaGlow = bg.createRadialGradient(553, 452, 2, 553, 452, 74);
+  lavaGlow.addColorStop(0, 'rgba(255,150,70,.55)'); lavaGlow.addColorStop(1, 'rgba(255,110,40,0)');
+  bg.fillStyle = lavaGlow; bg.beginPath(); bg.arc(553, 452, 74, 0, 6.29); bg.fill();
+  bg.fillStyle = 'rgba(255,138,60,.92)'; bg.beginPath(); bg.ellipse(553, 454, 31, 7.5, 0, 0, 6.29); bg.fill();
+  bg.fillStyle = 'rgba(255,214,140,.9)'; bg.beginPath(); bg.ellipse(553, 453, 16, 4, 0, 0, 6.29); bg.fill();
+  bg.lineCap = 'round';
+  [[545, 460, 524, 552, 543, 664], [566, 460, 596, 568, 584, 700], [553, 462, 555, 586, 542, 760]].forEach(pts => {
+    bg.strokeStyle = 'rgba(255,110,40,.34)'; bg.lineWidth = 7;
+    bg.beginPath(); bg.moveTo(pts[0], pts[1]); bg.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); bg.stroke();
+    bg.strokeStyle = 'rgba(255,170,90,.78)'; bg.lineWidth = 2.4;
     bg.beginPath(); bg.moveTo(pts[0], pts[1]); bg.quadraticCurveTo(pts[2], pts[3], pts[4], pts[5]); bg.stroke();
   });
   // terraced rice fields in the foreground
@@ -462,7 +475,10 @@ function buildCardEl(card, opts) {
   const power = document.createElement('div'); power.className = 'power';
   power.textContent = '⚔' + card.power; el.appendChild(power);
   const plate = document.createElement('div'); plate.className = 'nameplate';
-  plate.innerHTML = '<div class="cname"' + (opts.mini ? (card.name.length > 11 ? ' style="font-size:7.5px"' : '') : card.name.length > 15 ? ' style="font-size:10.5px"' : card.name.length > 12 ? ' style="font-size:11.5px"' : '') + '>' + card.name + '</div><div class="ceffect">' +
+  let nameFs = opts.mini ? (card.name.length > 16 ? 6 : card.name.length > 12 ? 6.8 : card.name.length > 10 ? 7.6 : 8.5)
+    : (card.name.length > 17 ? 9.2 : card.name.length > 14 ? 10.4 : card.name.length > 11 ? 11.4 : 12.5);
+  if (opts.small) nameFs = Math.round(nameFs * 0.82 * 10) / 10;
+  plate.innerHTML = '<div class="cname" style="font-size:' + nameFs + 'px">' + card.name + '</div><div class="ceffect">' +
     suit.name + ' · ' + card.effect + '</div>';
   el.appendChild(plate);
   el.title = card.name + ' — ' + suit.name + ' ' + RANK_LABEL[card.rank - 1] + ', cost ' + card.cost + ', power ' + card.power + ' (' + card.effect + ')';
@@ -656,7 +672,8 @@ function showMap() {
     meta.innerHTML = '<div class="isl-num">ISLAND ' + (i + 1) + ' / 6</div>' +
       '<div class="isl-name">' + rival.name + '</div>' +
       '<div class="isl-title">' + rival.title + '</div>' +
-      '<div class="isl-life">🏺 Granary ' + rival.life + ' · favours ' + SUITS[rival.suit].glyph + ' ' + SUITS[rival.suit].name + '</div>';
+      '<div class="isl-life">🏺 Granary ' + rival.life + ' · favours ' + SUITS[rival.suit].glyph + ' ' + SUITS[rival.suit].name + '</div>' +
+      '<div class="isl-ability" title="' + rival.ability.desc + '">' + rival.ability.icon + ' ' + rival.ability.name + '</div>';
     d.appendChild(meta);
     if (i === G.campaign.island) { d.style.cursor = 'pointer'; d.title = 'Click to duel ' + rival.name; d.addEventListener('click', () => startDuel(i)); }
     wrap.appendChild(d);
@@ -686,6 +703,12 @@ function showDraft() {
   });
   G.draftOffer = offer;
   relicChips($('draft-owned'));
+  const next = RIVALS[G.campaign.island];
+  $('draft-foot').innerHTML = next
+    ? '⛵ Next island: <b>' + next.name + '</b> — ' + next.title + ' · 🏺 ' + next.life + ' · favours ' +
+      SUITS[next.suit].glyph + ' ' + SUITS[next.suit].name + ' · ' + next.ability.icon + ' <b>' + next.ability.name +
+      '</b> (' + next.ability.desc + '). Draft against that sky.'
+    : '';
 }
 function draftPick(relic) {
   ensureAudio(); SFX.combo(3);
@@ -709,6 +732,16 @@ function showEnd(victory, text) {
     '<div class="stat-box"><div class="sv">' + (d ? d.round : 0) + '</div><div class="sl">Rounds (last duel)</div></div>' +
     '<div class="stat-box"><div class="sv">' + Math.max(save.bestScore, G.campaign.score) + '</div><div class="sl">Best score</div></div>';
   relicChips($('end-relics'));
+  const recap = $('end-recap'); recap.innerHTML = '';
+  RIVALS.forEach((rival, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'recap-cell ' + (i < G.campaign.wins ? 'won' : victory ? 'won' : i === G.campaign.island ? 'fell' : 'locked');
+    const cv = document.createElement('canvas'); cv.width = 104; cv.height = 104;
+    paintPortrait(cv, rival, false); cell.appendChild(cv);
+    const cap = document.createElement('div'); cap.className = 'recap-cap';
+    cap.textContent = (i < G.campaign.wins || victory ? '✓ ' : i === G.campaign.island ? '✗ ' : '· ') + rival.name;
+    cell.appendChild(cap); recap.appendChild(cell);
+  });
   $('btn-end-primary').textContent = victory ? '▶ Play Again — New Campaign' : '↻ Retry Island ' + (G.campaign.island + 1);
   if (victory) { SFX.win(); for (let i = 0; i < 5; i++) setTimeout(() => spawnParticles(240 + i * 200, 300, 60, ['#ffd968', '#6fc3ff', '#8fe388', '#ffab5e', '#cfa9ff'][i], 380, 1.3, 5), i * 180); }
   else SFX.lose();
@@ -716,18 +749,42 @@ function showEnd(victory, text) {
 
 /* ---------------- duel setup ---------------- */
 function buildDeck(favouredSuit) {
-  // a full 52-card deck; the rival's deck is seeded with extra copies of their suit's royals
+  // a full 52-card deck; a rival's deck leans into their favoured suit with
+  // extra copies of its mid-to-royal cards, so their hand really does favour it
   const deck = ALL_CARDS.map(c => c.id);
+  if (favouredSuit)
+    for (let rank = 8; rank <= 13; rank++) deck.push(favouredSuit + '-' + rank);
   return shuffle(deck);
+}
+const SHIELD_CAP = 14;
+function gainShield(side, amount) {
+  const gained = Math.max(0, Math.min(SHIELD_CAP - side.shield, amount));
+  side.shield += gained;
+  return gained;
+}
+function decayShield(side) { // shields halve at the start of their owner's turn
+  const lost = side.shield - Math.floor(side.shield / 2);
+  side.shield -= lost;
+  return lost;
+}
+function stormSurge() { // from round 7 the storm itself starts dealing damage
+  const d = G.duel;
+  return d && d.round >= 7 ? (d.round - 6) * 2 : 0;
+}
+function realDamage(card, power, isPlayer) {
+  // the damage a card actually deals: Gale strikes at 85%, Storm Surge adds on top
+  let dmg = card.suit === 'gale' ? Math.max(1, Math.round(power * 0.85)) : power;
+  if (!isPlayer && card.suit === 'gale' && G.duel && G.duel.rival.id === 'pippa') dmg += 2; // Tailwind
+  return dmg + stormSurge();
 }
 function startDuel(island) {
   ensureAudio();
   const rival = RIVALS[island];
-  const maxLife = 40 + (hasRelic('granary') ? 10 : 0);
+  const maxLife = 64 + (hasRelic('granary') ? 10 : 0);
   G.duel = {
     island, rival, round: 1, weatherIdx: island % 4,
     player: { life: maxLife, maxLife, shield: hasRelic('aegis') ? 10 : 0, hand: [], deck: buildDeck(), discard: [], burn: 0, burnDmg: 0 },
-    foe: { life: rival.life, maxLife: rival.life, shield: 0, hand: [], deck: buildDeck(), discard: [], burn: 0, burnDmg: 0 },
+    foe: { life: rival.life, maxLife: rival.life, shield: 0, hand: [], deck: buildDeck(rival.suit), discard: [], burn: 0, burnDmg: 0 },
     charge: 0, maxCharge: 3, foeCharge: 0,
     wardSuit: null,      // rival's last played suit — counter it for +50%
     playerWard: null,    // your last played suit — the rival counters it
@@ -746,6 +803,8 @@ function startDuel(island) {
   const pc = document.createElement('canvas'); pc.width = 124; pc.height = 124; paintPortrait(pc, null, true); pp.appendChild(pc);
   $('rival-name').textContent = rival.name;
   $('rival-title').textContent = '— ' + rival.title;
+  $('rival-ability').textContent = rival.ability.icon + ' ' + rival.ability.name + ': ' + rival.ability.desc;
+  $('rival-ability').title = 'Rival ability — ' + rival.ability.name + ': ' + rival.ability.desc;
   log('Island ' + (island + 1) + ': ' + rival.name + ' guards a granary of ' + rival.life + '. ' + currentWeather().name + ' — ' + currentWeather().desc + '.');
   bigBanner('⚔ ' + rival.name.toUpperCase());
   SFX.thunder(); flashScreen(0.22, '#fff3c4');
@@ -765,11 +824,14 @@ function weatherForRound(round) { return WEATHERS[(G.duel.island + Math.floor((r
 function beginPlayerTurn(first) {
   const d = G.duel; if (!d || d.over) return;
   d.weatherIdx = (d.island + Math.floor((d.round - 1) / 2)) % 4;
-  d.maxCharge = Math.min(3 + (d.round - 1), 8) + (hasRelic('rod') ? 1 : 0);
+  d.maxCharge = Math.min(4 + (d.round - 1), 8) + (hasRelic('rod') ? 1 : 0);
   d.charge = d.maxCharge;
   d.playedThisTurn = []; d.combosAwarded = new Set(); d.hintId = null;
   $('hint-line').classList.add('hidden');
+  let decayNote = '';
   if (!first) {
+    const decayed = decayShield(d.player);
+    if (decayed) decayNote = ' 🛡 Your shield decays by ' + decayed + ' (cap ' + SHIELD_CAP + ', halves each round).';
     const drawn = drawCards(d.player, 2 + (hasRelic('satchel') ? 1 : 0));
     if (drawn.length) SFX.draw();
     tickBurn('player');
@@ -777,17 +839,24 @@ function beginPlayerTurn(first) {
   }
   paintBackground(currentWeather().key);
   renderDuel();
-  if (!first) log('Round ' + d.round + ' — ' + currentWeather().name + ' (' + currentWeather().desc + '). Your move, storm-farmer.');
+  if (!first) log('Round ' + d.round + ' — ' + currentWeather().name + ' (' + currentWeather().desc + ')' +
+    (stormSurge() ? ' · ⛈ Storm Surge +' + stormSurge() + ' damage' : '') + '. Your move, storm-farmer.' + decayNote);
 }
 
 /* ---------------- power, damage, effects ---------------- */
 function effectivePower(card, isPlayer, defenderWard) {
   const w = currentWeather();
   let base = card.power, notes = [];
-  if (w.suit === card.suit) { const b = isPlayer && hasRelic('compass') ? 5 : w.bonus; base += b; notes.push('weather +' + b); }
+  if (w.suit === card.suit) {
+    const b = (isPlayer && hasRelic('compass')) || (!isPlayer && G.duel && G.duel.rival.id === 'matriarch') ? 5 : w.bonus;
+    base += b; notes.push('weather +' + b);
+  }
   let mult = 1;
   if (defenderWard) {
-    if (counterOf(defenderWard) === card.suit) { mult = isPlayer && hasRelic('wheel') ? 1.75 : 1.5; notes.push('COUNTER ×' + mult); }
+    if (counterOf(defenderWard) === card.suit) {
+      mult = (isPlayer && hasRelic('wheel')) || (!isPlayer && G.duel && G.duel.rival.id === 'vex') ? 1.75 : 1.5;
+      notes.push('COUNTER ×' + mult);
+    }
     else if (SUITS[defenderWard].beats === card.suit) { mult = 0.7; notes.push('countered ×0.7'); }
   }
   return { power: Math.max(1, Math.round(base * mult)), mult, notes };
@@ -844,32 +913,41 @@ function applyCard(card, isPlayer) {
   let msg = who + ' <b>' + card.name + '</b> (' + SUITS[card.suit].name + ' ' + RANK_LABEL[card.rank - 1] + ', power ' + power +
     (notes.length ? ' — ' + notes.join(', ') : '') + '). ';
   if (mult > 1) { SFX.counter(); bigBanner('COUNTER! ×' + mult); }
+  const surge = stormSurge();
   if (card.suit === 'ember') {
-    msg += 'It burns for <b>' + power + '</b>.';
-    dealDamage(isPlayer ? 'foe' : 'player', power, card.name);
+    const dmg = realDamage(card, power, isPlayer);
+    msg += 'It burns for <b>' + dmg + '</b>' + (surge ? ' (⛈ Surge +' + surge + ')' : '') + '.';
+    dealDamage(isPlayer ? 'foe' : 'player', dmg, card.name);
     if (card.rank >= 8 && !d.over) {
       foeSide.burn = isPlayer && hasRelic('emberheart') ? 3 : 2;
-      foeSide.burnDmg = isPlayer && hasRelic('emberheart') ? 3 : 2;
-      msg += ' 🔥 Burn set (' + foeSide.burnDmg + '/round).';
+      foeSide.burnDmg = (isPlayer && hasRelic('emberheart') ? 3 : 2) + (!isPlayer && d.rival.id === 'bram' ? 1 : 0);
+      msg += ' 🔥 Burn set (' + foeSide.burnDmg + '/round' + (!isPlayer && d.rival.id === 'bram' ? ', Kiln Heart +1' : '') + ').';
     }
   } else if (card.suit === 'gale') {
-    const dmg = Math.max(1, Math.round(power * 0.85));
-    msg += 'The gust strikes for <b>' + dmg + '</b>.';
+    const dmg = realDamage(card, power, isPlayer);
+    msg += 'The gust strikes for <b>' + dmg + '</b>' + (surge ? ' (⛈ Surge +' + surge + ')' : '') +
+      (!isPlayer && d.rival.id === 'pippa' ? ' (🪁 Tailwind +2)' : '') + '.';
     dealDamage(isPlayer ? 'foe' : 'player', dmg, card.name);
     if (card.rank >= 5 && !d.over) { drawCards(me, 1); msg += ' Draw a card.'; SFX.draw(); }
   } else if (card.suit === 'rain') {
-    const heal = Math.round(power * 0.7), shield = Math.round(power * 0.55);
+    const heal = Math.round(power * 0.6);
+    let shieldWant = Math.round(power * 0.55);
+    if (!isPlayer && d.rival.id === 'sinta') shieldWant += 4; // Monsoon Mother
     const healed = Math.min(me.maxLife - me.life, heal);
-    me.life += healed; me.shield += shield;
-    msg += 'Rain restores <b>' + healed + '</b> life, +' + shield + ' shield.';
+    me.life += healed;
+    const shield = gainShield(me, shieldWant);
+    msg += 'Rain restores <b>' + healed + '</b> life, +' + shield + ' shield' +
+      (shield < shieldWant ? ' (cap ' + SHIELD_CAP + ')' : '') + '.';
     floatNum(isPlayer ? $('player-bar') : $('rival-bar'), '+' + healed + ' 💧', '#8fe388', 30);
     burstAt(isPlayer ? $('player-portrait') : $('rival-portrait'), 26, '#6fc3ff', 200);
     SFX.heal();
     if (isPlayer) G.campaign.score += healed * 4;
   } else { // root
-    me.shield += power;
-    msg += 'Roots raise <b>' + power + '</b> shield.';
-    floatNum(isPlayer ? $('player-bar') : $('rival-bar'), '+' + power + ' 🛡', '#a8dcff', 30);
+    let shieldWant = power;
+    if (!isPlayer && d.rival.id === 'mahesa') shieldWant += 4; // Deep Roots
+    const gained = gainShield(me, shieldWant);
+    msg += 'Roots raise <b>' + gained + '</b> shield' + (gained < shieldWant ? ' (cap ' + SHIELD_CAP + ')' : '') + '.';
+    floatNum(isPlayer ? $('player-bar') : $('rival-bar'), '+' + gained + ' 🛡', '#a8dcff', 30);
     burstAt(isPlayer ? $('player-portrait') : $('rival-portrait'), 26, '#8fe388', 200);
     SFX.shield();
     if (card.rank >= 7 && !d.over) { drawCards(me, 1); msg += ' Draw a card.'; SFX.draw(); }
@@ -878,6 +956,26 @@ function applyCard(card, isPlayer) {
   else d.wardSuit = card.suit;
   log(msg);
   return power;
+}
+function comboDamageFor(playedIds, card, awarded) {
+  // combo damage that playing `card` after `playedIds` would newly trigger
+  const played = playedIds.map(cardById).concat(card);
+  const ranks = played.map(c => c.rank), suits = played.map(c => c.suit);
+  let dmg = 0;
+  for (const r of new Set(ranks)) {
+    const n = ranks.filter(x => x === r).length;
+    if (n >= 3 && !awarded.has('trio' + r)) dmg += 9;
+    else if (n === 2 && !awarded.has('pair' + r)) dmg += 4;
+  }
+  const uniq = [...new Set(ranks)].sort((a, b) => a - b);
+  for (let i = 0; i + 2 < uniq.length; i++)
+    if (uniq[i + 1] === uniq[i] + 1 && uniq[i + 2] === uniq[i] + 2 && !awarded.has('run' + uniq[i])) dmg += 7;
+  for (const s of SUIT_ORDER) {
+    const n = suits.filter(x => x === s).length;
+    if (n === 2 && !awarded.has('kindred' + s)) dmg += 3;
+    if (n >= 3 && !awarded.has('flush' + s)) dmg += 10;
+  }
+  return dmg;
 }
 function checkCombos(isPlayer) {
   const d = G.duel;
@@ -905,8 +1003,11 @@ function checkCombos(isPlayer) {
   for (let i = 0; i + 2 < uniq.length; i++)
     if (uniq[i + 1] === uniq[i] + 1 && uniq[i + 2] === uniq[i] + 2)
       fire('run' + uniq[i], 'RUN ' + RANK_LABEL[uniq[i] - 1] + '-' + RANK_LABEL[uniq[i + 1] - 1] + '-' + RANK_LABEL[uniq[i + 2] - 1], 7, true);
-  for (const s of SUIT_ORDER)
-    if (suits.filter(x => x === s).length >= 3) fire('flush' + s, SUITS[s].name + ' FLUSH', 10);
+  for (const s of SUIT_ORDER) {
+    const n = suits.filter(x => x === s).length;
+    if (n === 2) fire('kindred' + s, SUITS[s].name + ' KINDRED', 3);
+    if (n >= 3) fire('flush' + s, SUITS[s].name + ' FLUSH', 10);
+  }
 }
 function checkDuelEnd() {
   const d = G.duel;
@@ -1000,13 +1101,19 @@ function aiCardValue(card) {
   const d = G.duel, rival = d.rival;
   const { power, mult } = effectivePower(card, false, d.playerWard);
   let v = 0;
-  if (card.suit === 'ember') v = power * 1.15 + (card.rank >= 8 ? 4 : 0);
-  else if (card.suit === 'gale') v = power * 0.98 + (card.rank >= 5 ? 2.5 : 0);
+  if (card.suit === 'ember') v = realDamage(card, power, false) * 1.15 + (card.rank >= 8 ? 4 : 0);
+  else if (card.suit === 'gale') v = realDamage(card, power, false) * 1.12 + (card.rank >= 5 ? 2.5 : 0);
   else if (card.suit === 'rain') {
     const missing = d.foe.maxLife - d.foe.life;
-    v = Math.min(missing, power * 0.7) * 1.05 + power * 0.4;
+    const shieldRoom = Math.max(0, SHIELD_CAP - d.foe.shield);
+    v = Math.min(missing, power * 0.6) * 1.05 + Math.min(shieldRoom, power * 0.55) * 0.72;
+    if (missing <= 0) v *= 0.45; // no heal to gain at full granary
     if (d.foe.life < d.foe.maxLife * 0.4) v *= 1.5; // desperate rivals heal hard
-  } else v = power * 0.62 + (card.rank >= 7 ? 2.5 : 0) + (d.foe.shield < 4 ? 2 : 0);
+  } else {
+    const shieldRoom = Math.max(0, SHIELD_CAP - d.foe.shield);
+    v = Math.min(shieldRoom, power) * 0.62 + (card.rank >= 7 ? 2.5 : 0) + (d.foe.shield < 4 ? 2 : 0);
+    if (shieldRoom <= 2) v *= 0.4; // shield already near cap — wasted roots
+  }
   // adaptation: answer the player's favourite suit with its counter, and counter their ward
   const fav = playerFavouriteSuit();
   if (fav && card.suit === counterOf(fav)) v += 3.2 * rival.skill + 1;
@@ -1015,11 +1122,13 @@ function aiCardValue(card) {
   // combo awareness: pair/run/flush potential with cards already played this turn
   const played = d.foePlayedThisTurn.map(cardById);
   if (played.some(c => c.rank === card.rank)) v += 4.5;
-  if (played.filter(c => c.suit === card.suit).length === 2) v += 6;
+  if (played.filter(c => c.suit === card.suit).length === 1) v += 3.2; // Kindred
+  if (played.filter(c => c.suit === card.suit).length === 2) v += 6;   // Flush
   if (played.some(c => Math.abs(c.rank - card.rank) === 1)) v += 2;
   v -= card.cost * 0.55; // charge efficiency
-  // lethal check: finish the player if possible
-  if ((card.suit === 'ember' || card.suit === 'gale') && power >= d.player.life + d.player.shield) v += 60;
+  // lethal check with REAL damage (Gale 85% + Surge): finish the player if possible
+  if ((card.suit === 'ember' || card.suit === 'gale') &&
+      realDamage(card, power, false) + comboDamageFor(d.foePlayedThisTurn, card, d.foeCombosAwarded || new Set()) >= d.player.life + d.player.shield) v += 60;
   // skill noise: early rivals misplay, the Matriarch barely does
   v += (rng() - 0.5) * 9 * (1.05 - rival.skill);
   return v;
@@ -1027,7 +1136,8 @@ function aiCardValue(card) {
 async function rivalTurn() {
   const d = G.duel;
   d.foePlayedThisTurn = []; d.foeCombosAwarded = new Set();
-  d.foeCharge = Math.min(3 + (d.round - 1), 8);
+  d.foeCharge = Math.min(3 + (d.round - 1), 7); // rival ramps one step behind you
+  decayShield(d.foe);
   drawCards(d.foe, 2);
   tickBurn('foe');
   if (d.over) { renderDuel(); return; }
@@ -1038,9 +1148,11 @@ async function rivalTurn() {
   while (!d.over && guard++ < 8) {
     const playable = d.foe.hand.map((id, i) => ({ id, i, card: cardById(id) })).filter(x => x.card.cost <= d.foeCharge);
     if (!playable.length) break;
-    playable.sort((a, b) => aiCardValue(b.card) - aiCardValue(a.card));
+    // value each card ONCE (the skill noise inside aiCardValue must not re-roll per comparison)
+    playable.forEach(x => { x.value = aiCardValue(x.card); });
+    playable.sort((a, b) => b.value - a.value);
     const best = playable[0];
-    if (aiCardValue(best.card) < 1.2 && d.foePlayedThisTurn.length) break; // hold weak cards
+    if (best.value < 1.2 && d.foePlayedThisTurn.length) break; // hold weak cards
     // telegraph: highlight the card about to be played
     const handEls = $('rival-hand').children;
     if (handEls[best.i]) handEls[best.i].classList.add('will-play');
@@ -1069,28 +1181,54 @@ async function rivalTurn() {
 function simulateValue(card, chargeLeft, playedIds) {
   const d = G.duel;
   const { power, mult } = effectivePower(card, true, d.wardSuit);
-  let v = 0, why = [];
-  if (card.suit === 'ember') { v += power * 1.2 + (card.rank >= 8 ? 4 : 0); why.push(power + ' burn damage'); }
-  else if (card.suit === 'gale') { v += power * 1.02 + (card.rank >= 5 ? 3 : 0); why.push(Math.round(power * 0.85) + ' gust damage' + (card.rank >= 5 ? ' + draw' : '')); }
-  else if (card.suit === 'rain') {
+  const foeTotal = d.foe.life + d.foe.shield;
+  const comboDmg = comboDamageFor(playedIds, card, d.combosAwarded);
+  let v = 0, why = [], dmg = 0;
+  if (card.suit === 'ember' || card.suit === 'gale') {
+    dmg = realDamage(card, power, true); // Gale deals 85% — never promise raw power
+    v += dmg * (card.suit === 'ember' ? 1.38 : 1.3);
+    if (card.suit === 'ember' && card.rank >= 8) { v += 4; why.push(dmg + ' burn damage + burn-over-time'); }
+    else why.push(dmg + (card.suit === 'gale' ? ' gust damage' : ' burn damage') + (card.suit === 'gale' && card.rank >= 5 ? ' + draw' : ''));
+    if (card.suit === 'gale' && card.rank >= 5) v += 3;
+    // race: when the rival granary is low, damage now beats value later
+    if (foeTotal <= 18) { v *= foeTotal <= 10 ? 1.6 : 1.35; why.push('race — rival granary is low (' + foeTotal + ')'); }
+  } else if (card.suit === 'rain') {
     const missing = d.player.maxLife - d.player.life;
-    v += Math.min(missing, power * 0.7) * 1.1 + power * 0.42;
-    why.push('heal ' + Math.min(missing, Math.round(power * 0.7)) + ' + shield');
-    if (d.player.life < d.player.maxLife * 0.35) { v *= 1.45; why.push('you are low!'); }
-  } else { v += power * 0.66 + (card.rank >= 7 ? 3 : 0); why.push(power + ' shield' + (card.rank >= 7 ? ' + draw' : '')); }
-  if (mult > 1) { v += 4; why.push('counters the ' + SUITS[d.wardSuit].name + ' ward ×' + mult); }
-  if (mult < 1) { v -= 3; why.push('countered by the ward — weak'); }
+    const healGain = Math.min(missing, Math.round(power * 0.6));
+    const shieldGain = Math.min(Math.max(0, SHIELD_CAP - d.player.shield), Math.round(power * 0.55));
+    v += healGain * 0.95 + shieldGain * 0.62;
+    why.push('heal ' + healGain + ' + ' + shieldGain + ' shield');
+    if (missing <= 0) { v *= 0.45; why.push('granary full — heal wasted'); }
+    if (d.player.shield >= 10) { v *= 0.6; why.push('shield already thick'); }
+    if (d.player.life < d.player.maxLife * 0.35 && missing > 0) { v *= 1.45; why.push('you are low!'); }
+  } else { // root
+    const shieldGain = Math.min(Math.max(0, SHIELD_CAP - d.player.shield), power);
+    v += shieldGain * 0.66 + (card.rank >= 7 ? 3 : 0);
+    why.push(shieldGain + ' shield' + (card.rank >= 7 ? ' + draw' : ''));
+    if (shieldGain < power) { v *= 0.55; why.push('shield near cap ' + SHIELD_CAP + ' — partly wasted'); }
+  }
+  if (card.rank >= 11) { v += 1.5; why.push('royal power'); }
+  if (mult > 1) { v += 3; why.push('counters the ' + SUITS[d.wardSuit].name + ' ward ×' + mult); }
+  if (mult < 1) { v -= 3.5; why.push('countered by the ward — weak'); }
   if (currentWeather().suit === card.suit) why.push(currentWeather().name + ' boosts it');
   const played = playedIds.map(cardById);
-  if (played.some(c => c.rank === card.rank)) { v += 5; why.push('completes a PAIR (+4)'); }
-  if (played.filter(c => c.suit === card.suit).length === 2) { v += 8; why.push('completes a FLUSH (+10)'); }
+  if (played.some(c => c.rank === card.rank)) why.push('completes a PAIR (+4)');
+  if (played.filter(c => c.suit === card.suit).length === 1) why.push('completes a KINDRED (+3)');
+  if (played.filter(c => c.suit === card.suit).length === 2) why.push('completes a FLUSH (+10)');
   if (played.length >= 2) {
     const ranks = new Set(played.map(c => c.rank)); ranks.add(card.rank);
-    for (const r of ranks) if (ranks.has(r + 1) && ranks.has(r + 2)) { v += 7; why.push('completes a RUN (+7)'); break; }
+    for (const r of ranks) if (ranks.has(r + 1) && ranks.has(r + 2)) { why.push('completes a RUN (+7)'); break; }
   }
-  if ((card.suit === 'ember' || card.suit === 'gale') && power >= d.foe.life + d.foe.shield) { v += 80; why.push('LETHAL — ends the duel!'); }
+  if (comboDmg > 0) v += comboDmg * 1.15;
+  const totalDmg = dmg + comboDmg;
+  if (totalDmg >= foeTotal && dmg > 0) {
+    v += 90;
+    why.push(comboDmg > 0 && dmg < foeTotal
+      ? 'LETHAL — ' + dmg + ' damage + ' + comboDmg + ' combo ends the duel!'
+      : 'LETHAL — ends the duel!');
+  }
   v -= card.cost * 0.4;
-  return { v, why };
+  return { v, why, dmg, comboDmg, totalDmg };
 }
 function computeHint() {
   const d = G.duel;
@@ -1101,24 +1239,34 @@ function computeHint() {
     $('hint-line').textContent = '💡 Hint: nothing is affordable — End Turn (E) and draw fresh charge next round.';
     $('hint-line').classList.remove('hidden'); return;
   }
+  const foeTotal = d.foe.life + d.foe.shield;
   let best = null;
   for (const cand of playable) {
     const first = simulateValue(cand.card, d.charge - cand.card.cost, d.playedThisTurn);
     // second ply: best follow-up card with the charge that would remain
-    let follow = 0, followName = null;
+    let follow = 0, followName = null, chainLethal = false;
     const rest = d.player.hand.filter((id, i) => i !== cand.i).map(cardById)
       .filter(c => c.cost <= d.charge - cand.card.cost);
     for (const f of rest) {
-      const fv = simulateValue(f, 0, d.playedThisTurn.concat(cand.id)).v * 0.82;
-      if (fv > follow) { follow = fv; followName = f.name; }
+      const fv = simulateValue(f, 0, d.playedThisTurn.concat(cand.id));
+      let val = fv.v * 0.82;
+      // two-card lethal chain: this card + the follow-up together empty the granary
+      if (first.totalDmg > 0 && first.totalDmg < foeTotal && first.totalDmg + fv.totalDmg >= foeTotal) {
+        val += 70; chainLethal = true;
+      }
+      if (val > follow) { follow = val; followName = f.name; }
+      else if (chainLethal && fv.totalDmg > 0) followName = f.name;
     }
     const total = first.v + follow;
-    if (!best || total > best.total) best = { cand, total, why: first.why, followName };
+    if (!best || total > best.total)
+      best = { cand, total, why: first.why, followName, chainLethal: chainLethal && first.totalDmg < foeTotal };
   }
   d.hintId = best.cand.id;
   d.selected = best.cand.i;
-  $('hint-line').innerHTML = '💡 Hint (searched ' + playable.length + ' plays, two deep): play <b>' + best.cand.card.name +
-    '</b> — ' + best.why.join(', ') + (best.followName ? '; then <b>' + best.followName + '</b> follows well' : '') + '.';
+  $('hint-line').innerHTML = '💡 Hint (2-ply, ' + playable.length + ' plays): play <b>' + best.cand.card.name +
+    '</b> — ' + best.why.slice(0, 4).join(', ') +
+    (best.chainLethal && best.followName ? '; then <b>' + best.followName + '</b> completes a two-card LETHAL chain'
+      : best.followName ? '; then <b>' + best.followName + '</b> follows well' : '') + '.';
   $('hint-line').classList.remove('hidden');
   renderDuel();
 }
@@ -1127,7 +1275,7 @@ function computeHint() {
 function comboProgressText() {
   const d = G.duel;
   const played = d.playedThisTurn.map(cardById);
-  if (!played.length) return 'Combos: Pair +4 · Trio +9 · Run +7 · Flush +10<br>(same turn)';
+  if (!played.length) return 'Combos: Kindred +3 · Pair +4 · Trio +9<br>Run +7 · Flush +10 (same turn)';
   const bits = [];
   const ranks = played.map(c => c.rank);
   for (const r of new Set(ranks)) {
@@ -1137,7 +1285,8 @@ function comboProgressText() {
   }
   for (const s of SUIT_ORDER) {
     const n = played.filter(c => c.suit === s).length;
-    if (n === 2) bits.push('third ' + SUITS[s].name + ' = FLUSH');
+    if (n === 1) bits.push('second ' + SUITS[s].name + ' = KINDRED +3');
+    if (n === 2) bits.push('third ' + SUITS[s].name + ' = FLUSH +10');
   }
   return bits.length ? '✨ ' + bits.slice(0, 3).join(' · ') : 'Combo banked — keep going!';
 }
@@ -1148,13 +1297,16 @@ function renderDuel() {
   $('rival-life-fill').style.width = clamp(d.foe.life / d.foe.maxLife * 100, 0, 100) + '%';
   $('rival-life-text').textContent = '🏺 Granary ' + Math.max(0, d.foe.life) + ' / ' + d.foe.maxLife;
   $('rival-shield').textContent = d.foe.shield > 0 ? '🛡 Shield ' + d.foe.shield : '';
-  $('rival-status').textContent = d.foe.burn > 0 ? '🔥 Burning ' + d.foe.burnDmg + '/round ×' + d.foe.burn : '';
+  $('rival-status').textContent = d.foe.burn > 0 ? '🔥 Burn ' + d.foe.burnDmg + '×' + d.foe.burn : '';
   const fav = playerFavouriteSuit();
   $('rival-read').textContent = fav ? '👁 Reads you: favours ' + SUITS[fav].name + ' → answers ' + SUITS[counterOf(fav)].name : '';
   // weather + chips
   $('weather-name').textContent = w.name;
-  $('weather-desc').textContent = w.desc + ' · round ' + d.round;
-  $('weather-next').textContent = 'Next sky: ' + weatherForRound(d.round + 2).name;
+  $('weather-desc').textContent = w.desc + ' · round ' + d.round + (stormSurge() ? ' · ⛈ Surge +' + stormSurge() : '');
+  const roundsToNext = 2 - ((d.round - 1) % 2);
+  const nextW = weatherForRound(d.round + roundsToNext);
+  $('weather-next').textContent = '⏭ ' + nextW.name + ' in ' + roundsToNext + (roundsToNext === 1 ? ' round' : ' rounds') +
+    ' — ' + SUITS[nextW.suit].name + ' +' + nextW.bonus;
   $('round-chip').textContent = 'Round ' + d.round + ' · Island ' + (d.island + 1) + '/6';
   $('score-chip').textContent = '⭐ Score ' + G.campaign.score;
   // rival hand (face up)
@@ -1176,7 +1328,7 @@ function renderDuel() {
     : d.busy ? '⚔ ' + d.rival.name + ' is playing…' : '🌾 Your turn — play cards, then End Turn';
   const pz = $('played-cards'); pz.innerHTML = '';
   d.lastPlayed.slice(-4).forEach((p, i, arr) => {
-    const el = buildCardEl(cardById(p.id), {});
+    const el = buildCardEl(cardById(p.id), { small: true });
     el.style.setProperty('--tilt', ((i - (arr.length - 1) / 2) * 5).toFixed(1) + 'deg');
     if (!p.mine) el.style.filter = 'sepia(.45) hue-rotate(-18deg)';
     el.title = (p.mine ? 'You played ' : d.rival.name + ' played ') + cardById(p.id).name;
@@ -1191,7 +1343,7 @@ function renderDuel() {
   $('player-life-fill').style.width = clamp(d.player.life / d.player.maxLife * 100, 0, 100) + '%';
   $('player-life-text').textContent = '🏺 Granary ' + Math.max(0, d.player.life) + ' / ' + d.player.maxLife;
   $('player-shield').textContent = d.player.shield > 0 ? '🛡 Shield ' + d.player.shield : '';
-  $('player-status').textContent = d.player.burn > 0 ? '🔥 Burning ' + d.player.burnDmg + '/round ×' + d.player.burn : '';
+  $('player-status').textContent = d.player.burn > 0 ? '🔥 Burn ' + d.player.burnDmg + '×' + d.player.burn : '';
   const pips = $('charge-pips'); pips.innerHTML = '';
   for (let i = 0; i < Math.max(d.maxCharge, d.charge); i++) {
     const p = document.createElement('div');
@@ -1206,8 +1358,28 @@ function renderDuel() {
     const card = cardById(id);
     const el = buildCardEl(card, {});
     const mid = (d.player.hand.length - 1) / 2;
-    el.style.setProperty('--tilt', ((i - mid) * 3.4).toFixed(1) + 'deg');
-    el.style.setProperty('--lift', (Math.abs(i - mid) * 5).toFixed(0) + 'px');
+    el.style.setProperty('--tilt', ((i - mid) * 2.6).toFixed(1) + 'deg');
+    el.style.setProperty('--lift', (Math.abs(i - mid) * 3).toFixed(0) + 'px');
+    const affordable = card.cost <= d.charge && !d.busy && !d.over;
+    if (affordable) {
+      const badges = [];
+      const { power, mult } = effectivePower(card, true, d.wardSuit);
+      const totalDmg = (card.suit === 'ember' || card.suit === 'gale')
+        ? realDamage(card, power, true) + comboDamageFor(d.playedThisTurn, card, d.combosAwarded) : 0;
+      if (totalDmg >= d.foe.life + d.foe.shield && totalDmg > 0) badges.push(['☠ LETHAL', 'badge-lethal']);
+      else if (mult > 1) badges.push(['COUNTER ×' + mult, 'badge-counter']);
+      if (card.suit === w.suit) badges.push(['☀ +' + (hasRelic('compass') ? 5 : w.bonus) + ' now', 'badge-weather']);
+      else if (card.suit === nextW.suit) badges.push(['⏭ next sky', 'badge-next']);
+      if (badges.length) {
+        const wrap = document.createElement('div'); wrap.className = 'card-badges';
+        badges.forEach(([txt, cls]) => {
+          const b = document.createElement('div'); b.className = 'card-badge ' + cls; b.textContent = txt;
+          wrap.appendChild(b);
+        });
+        el.appendChild(wrap);
+        if (badges.some(b => b[1] === 'badge-weather')) el.classList.add('weather-glow');
+      }
+    }
     if (card.cost <= d.charge && !d.busy && !d.over) el.classList.add('playable');
     else if (card.cost > d.charge) el.classList.add('unaffordable');
     if (i === d.selected && !d.busy && !d.over) el.classList.add('selected');
@@ -1227,7 +1399,7 @@ function buildTitleFan() {
   heroes.forEach((id, i) => {
     const el = buildCardEl(cardById(id), {});
     const mid = (heroes.length - 1) / 2, off = i - mid;
-    el.style.transform = 'translateX(' + (off * 118) + 'px) rotate(' + (off * 9) + 'deg) translateY(' + (Math.abs(off) * 16) + 'px)';
+    el.style.transform = 'translateX(' + (off * 136) + 'px) rotate(' + (off * 8) + 'deg) translateY(' + (Math.abs(off) * 15) + 'px)';
     el.style.zIndex = 10 - Math.abs(off);
     fan.appendChild(el);
   });
@@ -1377,4 +1549,4 @@ function boot() {
 boot();
 
 /* test/debug handle (also handy for curious players in the console) */
-window.__thunderharvest = { G, ALL_CARDS, RIVALS, RELICS, startDuel, playPlayerCard, endPlayerTurn, computeHint, newCampaign, showMap, showDraft };
+window.__thunderharvest = { G, ALL_CARDS, RIVALS, RELICS, startDuel, playPlayerCard, endPlayerTurn, computeHint, newCampaign, showMap, showDraft, cardById, draftPick, showEnd };

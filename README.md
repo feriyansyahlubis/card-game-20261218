@@ -28,21 +28,39 @@ synthesized with WebAudio.
   Root → Root anchors Gale → Gale scatters Rain. The rival's **ward suit**
   (the last suit they played) is marked on the wheel: play its counter for
   **+50% power**, play what it counters for −30%.
-- **Weather that turns** — Monsoon / Heatwave / Bloom / Tempest rotate every
-  two rounds, boosting one suit by +3, with the next sky always forecast and
-  ambient rain/embers/petals/gusts drifting over the table.
-- **Same-turn combos** — Pair +4, Trio +9, Run +7 and draw, Flush +10, with
-  live combo-progress hints ("another 7 = PAIR"), banners and arpeggios.
-- **An adaptive rival** — each of the 6 rivals tracks your most-played suit
-  ("👁 Reads you: favours RAIN → answers GALE") and preferentially plays its
-  counter, counters your ward, heals when desperate, chases its own combos
-  and takes lethal when it sees it. Skill rises island by island; the
-  Matriarch barely misplays. The rival's hand is face-up — plan around it.
-- **Lookahead hint** — press **H**: the hint searches every affordable play
-  two plies deep (immediate value + best follow-up, combos, counter, weather,
-  lethal) and explains its pick in words, highlighting the card.
+- **Weather that turns, forecast in plain words** — Monsoon / Heatwave /
+  Bloom / Tempest rotate every two rounds, boosting one suit by +3. The
+  table always shows the explicit forecast ("⏭ Heatwave in 2 rounds — Ember
+  +3"), cards matching the current sky glow with a ☀ badge, cards matching
+  the next sky carry a ⏭ badge, and ambient rain/embers/petals/gusts drift
+  over the table.
+- **Duels that end** — shields **cap at 14 and halve** at the start of
+  their owner's turn, so Root/Rain walls can't stall forever; from **round
+  7 the Storm Surge** adds growing damage (+2, +4, +6…) to every Ember/Gale
+  strike on both sides. Charge starts at 4. Typical duel: 6–9 rounds (hint-driven autoplay: 5–9, avg ≈7).
+- **Same-turn combos** — Kindred (2 of a suit) +3, Pair +4, Trio +9, Run +7
+  and draw, Flush +10, with live combo-progress hints ("second RAIN =
+  KINDRED +3"), banners and arpeggios.
+- **Six rivals, six named abilities** — Pippa's 🪁 Tailwind (Gale +2),
+  Bram's 🔥 Kiln Heart (burns +1), Sinta's ☔ Monsoon Mother (Rain +4
+  shield), Mahesa's 🌳 Deep Roots (Root +4 shield), Vex's 🎲 Loaded Dice
+  (counter ×1.75), the Matriarch's 👑 Storm Crown (weather +5). The ability
+  is chipped on the rival bar and the campaign map, and each rival's deck
+  genuinely leans into their favoured suit.
+- **An adaptive rival** — each rival tracks your most-played suit ("👁 Reads
+  you: favours RAIN → answers GALE") and preferentially plays its counter,
+  counters your ward, heals when desperate, chases its own combos and takes
+  lethal when it sees it (with real Gale-85% + Surge maths). Skill rises
+  island by island; the Matriarch barely misplays. The rival's hand is
+  face-up — plan around it.
+- **Lookahead hint that tells the truth** — press **H**: the hint searches
+  every affordable play two plies deep with real damage numbers (Gale at
+  85%, Storm Surge included), spots combo-lethal and **two-card lethal
+  chains**, devalues heal/shield when your granary is full or your shield
+  is already thick, races when the rival granary is low, and explains its
+  pick in words. Playable cards also carry ☠ LETHAL / COUNTER ×1.5 badges.
 - **Campaign of 6 islands** — archipelago map, escalating granaries
-  (34 → 68), and a **draft of 1-of-3 relics** after every won duel (9 relics:
+  (56 → 98), and a **draft of 1-of-3 relics** after every won duel (9 relics:
   Lightning Rod, Counterweight Wheel, Thorn Fence, Second Wind, …) that stay
   for the whole run.
 - **Win and loss screens, both real** — beat all six for the VICTORY screen
@@ -68,11 +86,13 @@ synthesized with WebAudio.
 ## How to play
 
 1. **Start the Harvest** → campaign map → duel the highlighted island.
-2. Each round you gain ⚡ Storm Charge (3, +1 per round, max 8) and draw 2.
-   Play cards for their charge cost; press **End Turn** when done.
-3. Counter the rival's ward suit, hold cards for the weather that boosts
-   them, chain pairs/runs/flushes, and vary your suits — the rival is
-   watching. Stuck? Press **H** for the hint.
+2. Each round you gain ⚡ Storm Charge (4, +1 per round, max 8) and draw 2.
+   Play cards for their charge cost; press **End Turn** when done. Shields
+   cap at 14 and halve each round; from round 7 the Storm Surge escalates
+   every strike.
+3. Counter the rival's ward suit, hold cards for the forecast sky, chain
+   kindreds/pairs/runs/flushes, mind the rival's named ability, and vary
+   your suits — the rival is watching. Stuck? Press **H** for the hint.
 4. Empty the rival's granary to win the duel and draft a relic. Empty all
    six for the crown. If your granary falls, you get the defeat screen and
    may retry the island with relics intact.
