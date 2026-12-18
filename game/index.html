@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>THUNDERHARVEST — a card duel of storm-farmers</title>
+<meta name="description" content="THUNDERHARVEST: a complete browser card game. Duel six storm-farmer rivals across a volcanic archipelago with 52 hand-drawn-by-code cards, a counter wheel, shifting weather, combos, an adaptive rival and a lookahead hint.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <canvas id="bg" width="1280" height="800"></canvas>
+    <canvas id="fx" width="1280" height="800"></canvas>
+    <div id="flash"></div>
+    <div id="vignette"></div>
+
+    <!-- ======================= TITLE ======================= -->
+    <section id="screen-title" class="screen">
+      <div class="title-kicker">A CARD DUEL OF STORM-FARMERS</div>
+      <h1 class="game-title">THUNDER<span>HARVEST</span></h1>
+      <p class="title-sub">52 illustrated cards &middot; 4 suits on a counter wheel &middot; weather that turns the tide<br>
+      6 rival islands &middot; draft a relic after every duel &middot; the rival reads your habits</p>
+      <div id="title-fan" aria-hidden="true"></div>
+      <div class="title-menu">
+        <button id="btn-start" class="btn btn-big btn-gold">▶&nbsp; Start the Harvest</button>
+        <button id="btn-continue" class="btn btn-big hidden">Continue — Island <span id="continue-island">1</span></button>
+        <button id="btn-how" class="btn btn-big">How to Play</button>
+        <button id="btn-sound-title" class="btn btn-big">Sound: On</button>
+      </div>
+      <div id="title-best" class="title-best"></div>
+      <div class="title-foot">Keyboard: ← → choose card &middot; Enter play &middot; E end turn &middot; H hint &middot; Esc pause &nbsp;|&nbsp; Mouse &amp; touch work too</div>
+    </section>
+
+    <!-- ======================= CAMPAIGN MAP ======================= -->
+    <section id="screen-map" class="screen hidden">
+      <div class="panel-head">
+        <h2 class="panel-title">The Storm Archipelago</h2>
+        <div class="panel-sub">Win a duel, draft a relic, sail to the next island. Lose and the harvest ends — retry the island.</div>
+      </div>
+      <div id="map-islands"></div>
+      <div id="map-relics" class="relic-strip"></div>
+      <div class="map-foot">
+        <div id="map-stats" class="map-stats"></div>
+        <button id="btn-map-duel" class="btn btn-big btn-gold">⚔&nbsp; Duel <span id="map-next-name"></span></button>
+        <button id="btn-map-title" class="btn">Title</button>
+      </div>
+    </section>
+
+    <!-- ======================= RELIC DRAFT ======================= -->
+    <section id="screen-draft" class="screen hidden">
+      <div class="panel-head">
+        <h2 class="panel-title" id="draft-title">Victory — draft a relic</h2>
+        <div class="panel-sub" id="draft-sub">Choose one boon. It stays with you for the rest of the campaign.</div>
+      </div>
+      <div id="draft-cards"></div>
+      <div id="draft-owned" class="relic-strip"></div>
+    </section>
+
+    <!-- ======================= DUEL TABLE ======================= -->
+    <section id="screen-duel" class="screen hidden">
+      <!-- rival bar -->
+      <div id="rival-bar" class="fighter-bar rival">
+        <div id="rival-portrait" class="portrait"></div>
+        <div class="fighter-meta">
+          <div class="fighter-name"><span id="rival-name">Rival</span> <span id="rival-title" class="fighter-title"></span></div>
+          <div class="life-track"><div id="rival-life-fill" class="life-fill rival-fill"></div><span id="rival-life-text" class="life-text"></span></div>
+          <div class="fighter-sub"><span id="rival-shield" class="shield-chip"></span><span id="rival-status" class="status-chip"></span><span id="rival-read" class="read-chip" title="The rival studies your most-played suit and answers with its counter"></span></div>
+        </div>
+        <div id="weather-box">
+          <div id="weather-name">Monsoon</div>
+          <div id="weather-desc">Rain cards +3</div>
+          <div id="weather-next"></div>
+        </div>
+        <div class="duel-tools">
+          <div id="round-chip">Round 1</div>
+          <div id="score-chip">Score 0</div>
+          <button id="btn-help" class="btn btn-small" title="How to play ( ? )">?</button>
+          <button id="btn-sound" class="btn btn-small" title="Mute / unmute (M)">🔊</button>
+          <button id="btn-pause" class="btn btn-small" title="Pause (Esc)">⏸</button>
+        </div>
+      </div>
+
+      <!-- rival hand -->
+      <div id="rival-hand-wrap">
+        <div class="hand-label">Rival's hand — face up, plan around it</div>
+        <div id="rival-hand"></div>
+      </div>
+
+      <!-- middle: wheel | played zone | piles -->
+      <div id="table-mid">
+        <div id="wheel-box">
+          <div id="wheel" aria-label="Counter wheel: Rain douses Ember, Ember burns Root, Root anchors Gale, Gale scatters Rain"></div>
+          <div id="ward-line">Rival ward: <b id="ward-suit">—</b></div>
+          <div id="combo-line"></div>
+        </div>
+        <div id="played-zone">
+          <div id="turn-banner">Your turn</div>
+          <div id="played-cards"></div>
+          <div id="log-line"></div>
+        </div>
+        <div id="piles-box">
+          <div class="pile" id="pile-deck"><div class="pile-art deck-art"></div><div class="pile-label">Deck<br><b id="deck-count">0</b></div></div>
+          <div class="pile" id="pile-discard"><div class="pile-art discard-art"></div><div class="pile-label">Discard<br><b id="discard-count">0</b></div></div>
+          <div class="pile" id="pile-rival-deck"><div class="pile-art deck-art rival-deck-art"></div><div class="pile-label">Rival deck<br><b id="rival-deck-count">0</b></div></div>
+        </div>
+      </div>
+
+      <!-- player bar -->
+      <div id="player-bar" class="fighter-bar player">
+        <div id="player-portrait" class="portrait"></div>
+        <div class="fighter-meta">
+          <div class="fighter-name">You — <span class="fighter-title">Storm-Farmer of the Low Fields</span></div>
+          <div class="life-track"><div id="player-life-fill" class="life-fill player-fill"></div><span id="player-life-text" class="life-text"></span></div>
+          <div class="fighter-sub"><span id="player-shield" class="shield-chip"></span><span id="player-status" class="status-chip"></span></div>
+        </div>
+        <div id="charge-box">
+          <div class="charge-label">⚡ Storm Charge</div>
+          <div id="charge-pips"></div>
+        </div>
+        <button id="btn-hint" class="btn btn-hint" title="Lookahead hint (H)">💡 Hint</button>
+        <button id="btn-end" class="btn btn-big btn-gold" title="End turn (E)">End Turn ⏎</button>
+      </div>
+      <div id="hint-line" class="hidden"></div>
+
+      <!-- player hand -->
+      <div id="player-hand"></div>
+    </section>
+
+    <!-- ======================= END SCREEN ======================= -->
+    <section id="screen-end" class="screen hidden">
+      <div id="end-kicker">THE HARVEST IS YOURS</div>
+      <h2 id="end-title">VICTORY</h2>
+      <p id="end-text"></p>
+      <div id="end-stats"></div>
+      <div id="end-relics" class="relic-strip"></div>
+      <div class="title-menu">
+        <button id="btn-end-primary" class="btn btn-big btn-gold">Play Again</button>
+        <button id="btn-end-map" class="btn btn-big">Campaign Map</button>
+        <button id="btn-end-title" class="btn btn-big">Title Screen</button>
+      </div>
+    </section>
+
+    <!-- ======================= OVERLAYS ======================= -->
+    <div id="overlay-help" class="overlay hidden">
+      <div class="overlay-card">
+        <h3>How to Play — THUNDERHARVEST</h3>
+        <div class="help-cols">
+          <div>
+            <h4>Goal</h4>
+            <p>Empty the rival's <b>Granary</b> (life total) before they empty yours. Win all <b>6 island duels</b> to take the harvest crown. Losing a duel shows the defeat screen — retry the island with your relics intact.</p>
+            <h4>Your turn</h4>
+            <p>You gain <b>⚡ Storm Charge</b> each round (3, then +1 per round, max 8). Click a card — or ←/→ + Enter, or keys 1–7 — to play it for its charge cost. Press <b>E</b> / End Turn when done. You draw 2 cards each round.</p>
+            <h4>The four suits</h4>
+            <p><b class="c-rain">RAIN</b> heals your granary and raises a shield.<br>
+            <b class="c-ember">EMBER</b> burns the rival; strong Ember leaves a burn.<br>
+            <b class="c-root">ROOT</b> raises a big shield; strong Root draws a card.<br>
+            <b class="c-gale">GALE</b> strikes and cycles your hand (draw).</p>
+          </div>
+          <div>
+            <h4>Counter wheel</h4>
+            <p><b>Rain douses Ember → Ember burns Root → Root anchors Gale → Gale scatters Rain.</b> The rival's <b>ward suit</b> is the last suit they played: play its counter for <b>+50% power</b>, play what it counters for −30%.</p>
+            <h4>Weather</h4>
+            <p>The sky turns every 2 rounds: <b>Monsoon / Heatwave / Bloom / Tempest</b> boost one suit by +3. The forecast is always shown — hold the right suit for the right sky.</p>
+            <h4>Combos (same turn)</h4>
+            <p><b>Pair</b> same rank +4 damage · <b>Trio</b> +9 · <b>Run</b> 3 consecutive ranks +7 &amp; draw · <b>Flush</b> 3 of a suit +10. Combo banners announce every trigger.</p>
+            <h4>The rival reads you</h4>
+            <p>Rivals track your most-played suit and answer with its counter. Vary your suits. Stuck? Press <b>H</b> — the hint searches your plays two deep and explains its pick.</p>
+          </div>
+        </div>
+        <button id="btn-help-close" class="btn btn-big btn-gold">Back to the duel</button>
+      </div>
+    </div>
+
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="overlay-card narrow">
+        <h3>Paused</h3>
+        <p class="pause-sub">The storm holds its breath.</p>
+        <div class="title-menu">
+          <button id="btn-resume" class="btn btn-big btn-gold">Resume</button>
+          <button id="btn-restart-duel" class="btn btn-big">Restart Duel</button>
+          <button id="btn-pause-help" class="btn btn-big">How to Play</button>
+          <button id="btn-quit-title" class="btn btn-big">Quit to Title</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="hidden"></div>
+    <div id="big-banner" class="hidden"></div>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
